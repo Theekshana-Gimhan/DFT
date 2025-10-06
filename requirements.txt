@@ -1,0 +1,21 @@
+# Python package requirements for Background Remover Pro v3.0
+# Install these packages using: pip install -r requirements.txt
+
+# Core background removal library with all models
+rembg[all]>=2.0.50
+
+# Image processing libraries
+Pillow>=10.0.0
+opencv-python>=4.8.0
+
+# Additional dependencies
+numpy>=1.21.0
+
+# GUI dependencies
+tkinterdnd2>=0.3.0
+
+# Runtime dependencies for rembg
+onnxruntime>=1.15.0
+
+# Professional features
+scikit-image>=0.21.0
