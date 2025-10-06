@@ -1,0 +1,37 @@
+version: '3.8'
+
+services:
+  dtf-background-remover:
+    build: .
+    container_name: dtf-bg-remover
+    volumes:
+      # Mount local directories for input/output
+      - ./input_images:/app/input_images
+      - ./output_images:/app/output_images
+      - ./config:/app/config
+      # For GUI support on Linux/Mac
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    environment:
+      - DISPLAY=${DISPLAY:-:0}
+      # API Keys (set in .env file)
+      - GCP_PROJECT_ID=${GCP_PROJECT_ID}
+      - REMOVEBG_API_KEY=${REMOVEBG_API_KEY}
+    network_mode: "host"
+    stdin_open: true
+    tty: true
+    # For GUI applications
+    privileged: true
+
+  # Headless version for batch processing
+  dtf-batch-processor:
+    build: .
+    container_name: dtf-batch
+    volumes:
+      - ./input_images:/app/input_images
+      - ./output_images:/app/output_images
+      - ./config:/app/config
+    environment:
+      - HEADLESS=true
+      - GCP_PROJECT_ID=${GCP_PROJECT_ID}
+      - REMOVEBG_API_KEY=${REMOVEBG_API_KEY}
+    command: ["python", "bg_remover_gemini_pro.py", "--batch"]

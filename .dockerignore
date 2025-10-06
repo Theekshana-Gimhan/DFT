@@ -1,0 +1,78 @@
+# Docker ignore file for DTF Background Removal Tool
+
+# Environment and credentials
+.env
+.env.*
+*.env
+gcp-credentials-*.json
+*_settings.json
+
+# Logs and temp files
+*.log
+*.tmp
+*.temp
+app_running.lock
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments (in case they exist)
+venv/
+env/
+ENV/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Git
+.git/
+.gitignore
+
+# Documentation and reports
+*_COMPLETE.md
+*_FIX_REPORT.md
+*_GUIDE.md
+*_SUMMARY.md
+backup/
+reports/
+business_insights/
+gemini_analysis/
+
+# Test and demo data
+test_images/
+demo_images_ai/
+input_images/
+output_images/
+
+# OS files
+.DS_Store
+Thumbs.db
+*.tmp
+
+# Docker files themselves (don't include in image)
+Dockerfile
+docker-compose.yml
+.dockerignore
+DOCKER_SETUP.md
