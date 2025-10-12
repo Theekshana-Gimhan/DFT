@@ -59,40 +59,72 @@ Double-click `start_gemini_pro.bat`
 
 ## 📸 **How to Use**
 
-### **Step 1: Upload Images**
+### **Workflow 1: Background Removal with Optional Customization**
+
+#### **Step 1: Upload Images**
 - Drag and drop images into the application
 - Or use "📁 Add Files" button
 - Supports: JPG, JPEG, PNG, WEBP, BMP
 
-### **Step 2: Remove Backgrounds**
+#### **Step 2: Remove Backgrounds**
 - Click "🚀 PROCESS WITH AI"
 - Images are processed using Google Gemini AI
 - Automatic fallback to Remove.bg if needed
 - Progress shown in real-time
 
-### **Step 3: Customize Output (Optional)**
+#### **Step 3: Customize Output (Optional)**
 - Click "🎨 CUSTOMIZE OUTPUT" (enabled after processing)
 - Choose paper size, resolution, color mode
 - Right-click individual images for specific customization
 - Perfect for professional printing requirements
 
-### **Step 4: Save Results**
+#### **Step 4: Save Results**
 - Processed images saved to `output_images/` folder
 - Files named with `_processed.png` suffix
 - Customized versions get `_customized` suffix
 
-## 🎯 **Perfect for DTF Printing**
+### **Workflow 2: Standalone Image Customization (NEW!)**
+
+#### **No Background Removal - Just Customize!**
+- Perfect for images that already have transparent backgrounds
+- Great for resizing, reformatting, or converting color modes
+- Ideal for batch converting to print-ready formats
+
+#### **Step 1: Select Images**
+- In the "� Standalone Image Customization" section
+- Click "📂 Select Images" 
+- Choose any images you want to customize
+
+#### **Step 2: Set Output Settings**
+- Choose paper size (A3/A4/A5/A6/Letter/Legal/Custom)
+- Set resolution (72-1200 DPI)
+- Select color mode (RGB/CMYK/Grayscale)
+- Pick format (PNG/JPG/TIFF/PDF)
+
+#### **Step 3: Customize**
+- Click "🎨 CUSTOMIZE IMAGES"
+- Watch progress in real-time
+
+#### **Step 4: Get Results**
+- Customized images saved to `customized_images/` folder
+- Files named with `_customized` suffix
+- Click "📁 Open Customized Folder" to view results
+
+## �🎯 **Perfect for DTF Printing**
 
 ### **Professional Features**
+- **Dual Workflow**: Background removal OR standalone customization
 - **CMYK Color Mode**: Professional printing standard
 - **300 DPI Resolution**: Print-quality output
 - **Custom Dimensions**: Exact sizes for your printers
 - **Transparent Backgrounds**: Required for DTF transfers
+- **Separate Output Folders**: Organized file management
 
 ### **Business Benefits**
 - **Quality Control**: Preview before customizing
 - **Batch Efficiency**: Process multiple designs quickly
 - **Multiple Formats**: Web and print versions from same source
+- **Flexible Workflows**: Background removal and customization independent
 - **Cost Effective**: 50 free Remove.bg images + unlimited Gemini AI
    - Navigate to the folder containing these files
    - Hold `Shift` and right-click in an empty space

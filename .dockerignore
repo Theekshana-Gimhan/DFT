@@ -65,6 +65,7 @@ test_images/
 demo_images_ai/
 input_images/
 output_images/
+customized_images/
 
 # OS files
 .DS_Store

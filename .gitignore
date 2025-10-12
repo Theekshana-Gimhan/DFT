@@ -48,6 +48,7 @@ test_images/
 demo_images_ai/
 input_images/
 output_images/
+customized_images/
 backup/
 
 # Temporary files

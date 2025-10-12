@@ -535,12 +535,13 @@ class BackgroundRemoverGeminiPro:
         self.script_dir = Path(__file__).parent
         self.input_folder = self.script_dir / "input_images"
         self.output_folder = self.script_dir / "output_images"
+        self.customized_folder = self.script_dir / "customized_images"  # NEW: Separate folder for customized images
         self.reports_folder = self.script_dir / "reports"
         self.analysis_folder = self.script_dir / "gemini_analysis"
         self.insights_folder = self.script_dir / "business_insights"
         
-        for folder in [self.input_folder, self.output_folder, self.reports_folder, 
-                      self.analysis_folder, self.insights_folder]:
+        for folder in [self.input_folder, self.output_folder, self.customized_folder,
+                      self.reports_folder, self.analysis_folder, self.insights_folder]:
             folder.mkdir(exist_ok=True)
             
     def setup_ui(self):
@@ -593,6 +594,9 @@ class BackgroundRemoverGeminiPro:
         
         # Main processing section
         self.create_processing_section(main_frame)
+        
+        # NEW: Standalone Image Customization Section
+        self.create_standalone_customization_section(main_frame)
         
         # Enhanced progress section
         self.create_progress_section(main_frame)
@@ -1525,6 +1529,112 @@ Click to apply these settings to processed images!"""
         
         ttk.Button(right_controls, text="📊 Report", command=self.generate_report, width=12).pack(side='right', padx=(5, 0))
         ttk.Button(right_controls, text="📂 Open Output", command=self.open_output_folder, width=12).pack(side='right', padx=(5, 0))
+        
+    def create_standalone_customization_section(self, parent):
+        """Create standalone image customization section - independent of background removal"""
+        customize_section = ttk.LabelFrame(parent, text="🎨 Standalone Image Customization", padding="20")
+        customize_section.pack(fill='x', pady=(15, 15))
+        
+        # Description
+        desc_frame = tk.Frame(customize_section, bg='#fff3cd', relief='solid', bd=1)
+        desc_frame.pack(fill='x', pady=(0, 15))
+        
+        desc_label = tk.Label(
+            desc_frame,
+            text="💡 Upload any image and apply professional customization (paper size, resolution, color mode, format)\nNo background removal - just customize existing images!",
+            font=("Arial", 10),
+            bg='#fff3cd',
+            fg=self.colors['text'],
+            justify='left',
+            padx=15,
+            pady=10
+        )
+        desc_label.pack()
+        
+        # File upload for customization
+        upload_frame = tk.Frame(customize_section)
+        upload_frame.pack(fill='x', pady=(0, 15))
+        
+        tk.Label(
+            upload_frame,
+            text="📁 Images to Customize:",
+            font=("Arial", 11, "bold"),
+            fg=self.colors['primary']
+        ).pack(side='left', padx=(0, 10))
+        
+        self.customize_files_label = tk.Label(
+            upload_frame,
+            text="No files selected",
+            font=("Arial", 10),
+            fg='gray'
+        )
+        self.customize_files_label.pack(side='left', padx=(0, 15))
+        
+        # Upload buttons
+        tk.Button(
+            upload_frame,
+            text="📂 Select Images",
+            command=self.select_customize_images,
+            bg=self.colors['info'],
+            fg='white',
+            font=("Arial", 10, "bold"),
+            padx=15,
+            pady=5,
+            relief='flat',
+            cursor='hand2'
+        ).pack(side='left', padx=(0, 5))
+        
+        tk.Button(
+            upload_frame,
+            text="🗑️ Clear",
+            command=self.clear_customize_images,
+            bg=self.colors['danger'],
+            fg='white',
+            font=("Arial", 10, "bold"),
+            padx=15,
+            pady=5,
+            relief='flat',
+            cursor='hand2'
+        ).pack(side='left')
+        
+        # Customization action button
+        button_frame = tk.Frame(customize_section)
+        button_frame.pack(fill='x', pady=(10, 0))
+        
+        self.standalone_customize_btn = tk.Button(
+            button_frame,
+            text="🎨 CUSTOMIZE IMAGES",
+            command=self.run_standalone_customization,
+            bg=self.colors['secondary'],
+            fg='white',
+            font=("Arial", 14, "bold"),
+            height=2,
+            width=25,
+            relief='raised',
+            bd=6,
+            cursor='hand2',
+            activebackground='#1565c0',
+            activeforeground='white',
+            state='disabled'
+        )
+        self.standalone_customize_btn.pack(side='left', padx=(0, 15))
+        
+        # Output folder button
+        tk.Button(
+            button_frame,
+            text="📁 Open Customized Folder",
+            command=self.open_customized_folder,
+            bg=self.colors['success'],
+            fg='white',
+            font=("Arial", 11, "bold"),
+            height=2,
+            width=22,
+            relief='flat',
+            cursor='hand2'
+        ).pack(side='left')
+        
+        # Initialize variables for standalone customization
+        self.customize_only_files = []
         
     def create_progress_section(self, parent):
         """Create enhanced progress section with real-time feedback"""
@@ -3683,6 +3793,151 @@ Now you can process them to remove backgrounds!"""
         """Generate processing report"""
         messagebox.showinfo("Coming Soon", "Advanced reporting will be implemented in Phase 4!")
         
+    
+    def select_customize_images(self):
+        """Select images for standalone customization"""
+        files = filedialog.askopenfilenames(
+            title="Select Images to Customize",
+            filetypes=[
+                ("Image files", "*.png *.jpg *.jpeg *.webp *.bmp"),
+                ("All files", "*.*")
+            ]
+        )
+        
+        if files:
+            self.customize_only_files = list(files)
+            count = len(self.customize_only_files)
+            self.customize_files_label.config(
+                text=f"{count} file(s) selected",
+                fg=self.colors['success'],
+                font=("Arial", 10, "bold")
+            )
+            self.standalone_customize_btn.config(state='normal')
+            self.logger.info(f"Selected {count} images for standalone customization")
+    
+    def clear_customize_images(self):
+        """Clear standalone customization file list"""
+        self.customize_only_files = []
+        self.customize_files_label.config(
+            text="No files selected",
+            fg='gray',
+            font=("Arial", 10)
+        )
+        self.standalone_customize_btn.config(state='disabled')
+        self.logger.info("Cleared standalone customization file list")
+    
+    def run_standalone_customization(self):
+        """Run standalone image customization without background removal"""
+        if not self.customize_only_files:
+            messagebox.showwarning("No Files", "Please select images to customize!")
+            return
+        
+        try:
+            # Update settings from UI
+            self.on_output_setting_change()
+            
+            # Disable button and show progress
+            self.standalone_customize_btn.config(state='disabled', text="🎨 CUSTOMIZING...")
+            self.progress_status.config(text="🎨 Applying customizations to images...")
+            self.root.update()
+            
+            customized_count = 0
+            total_images = len(self.customize_only_files)
+            
+            for idx, file_path in enumerate(self.customize_only_files, 1):
+                # Update progress
+                filename = os.path.basename(file_path)
+                self.progress_status.config(text=f"🎨 Customizing {idx}/{total_images}: {filename}")
+                self.progress_var.set((idx / total_images) * 100)
+                self.root.update()
+                
+                try:
+                    # Load original image
+                    with Image.open(file_path) as original_image:
+                        self.logger.info(f"Customizing image: {file_path}")
+                        
+                        # Apply customization
+                        customized_image = self.apply_output_customization(original_image.copy())
+                        
+                        # Generate output filename
+                        file_stem = Path(file_path).stem
+                        
+                        # Get format and extension
+                        format_map = {
+                            'PNG (Transparent)': ('PNG', '.png'),
+                            'JPG (No Transparency)': ('JPEG', '.jpg'),
+                            'TIFF (Print Ready)': ('TIFF', '.tiff'),
+                            'PDF (Document)': ('PDF', '.pdf')
+                        }
+                        
+                        selected_format_text = self.format_var.get() if hasattr(self, 'format_var') else 'PNG (Transparent)'
+                        actual_format, file_extension = format_map.get(selected_format_text, ('PNG', '.png'))
+                        
+                        # Save to customized_images folder
+                        output_path = self.customized_folder / f"{file_stem}_customized{file_extension}"
+                        save_kwargs = self.get_save_kwargs()
+                        customized_image.save(output_path, **save_kwargs)
+                        
+                        customized_count += 1
+                        self.logger.info(f"Image customized successfully: {filename}")
+                        
+                        # Small delay to show progress
+                        time.sleep(0.1)
+                        
+                except Exception as e:
+                    self.logger.error(f"Failed to customize {file_path}: {e}")
+                    continue
+            
+            # Re-enable button with success state
+            self.standalone_customize_btn.config(state='normal', text="🎨 CUSTOMIZE IMAGES", bg=self.colors['success'])
+            self.progress_status.config(text=f"✅ {customized_count} image(s) customized successfully!")
+            self.progress_var.set(0)
+            
+            # Play notification
+            try:
+                import winsound
+                winsound.MessageBeep(winsound.MB_OK)
+            except:
+                pass
+            
+            # Flash button
+            self.root.after(2000, lambda: self.standalone_customize_btn.config(bg=self.colors['secondary']))
+            
+            # Show success message
+            success_msg = f"""✅ Standalone Customization Complete!
+            
+{customized_count} image(s) customized with:
+• Paper Size: {self.selected_paper_size}
+• Resolution: {self.selected_resolution} DPI
+• Color Mode: {self.selected_color_mode}
+• Format: {self.selected_format}
+
+Files saved to: customized_images/
+Check the customized folder for results!"""
+            
+            messagebox.showinfo("🎨 Customization Complete!", success_msg)
+            
+        except Exception as e:
+            self.logger.error(f"Failed standalone customization: {e}")
+            
+            # Re-enable button and show error
+            self.standalone_customize_btn.config(state='normal', text="🎨 CUSTOMIZE IMAGES", bg=self.colors['danger'])
+            self.progress_status.config(text="❌ Customization failed")
+            self.progress_var.set(0)
+            
+            # Flash back to normal
+            self.root.after(3000, lambda: self.standalone_customize_btn.config(bg=self.colors['secondary']))
+            
+            messagebox.showerror("❌ Customization Error",
+                               f"Failed to customize images:\n\n{str(e)}\n\nPlease check your settings and try again.")
+    
+    def open_customized_folder(self):
+        """Open customized images folder"""
+        try:
+            os.startfile(self.customized_folder)
+        except Exception as e:
+            messagebox.showerror("Error", f"Could not open folder: {e}")
+    
     def open_output_folder(self):
         """Open output folder"""
         try:
