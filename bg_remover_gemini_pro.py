@@ -33,11 +33,11 @@ class BackgroundRemoverGeminiPro:
         self.setup_logging()
         self.setup_window()
         self.setup_variables()
+        self.setup_folders()
         self.setup_gemini()
         self.setup_api_services()
         self.load_settings()
         self.setup_ui()
-        self.setup_folders()
         
     def setup_logging(self):
         """Setup enhanced logging"""
@@ -167,13 +167,27 @@ class BackgroundRemoverGeminiPro:
                 'PDF (Document)': 'PDF'
             }
         }
+
+        # Convenience collections for UI elements
+        self.paper_sizes = self.output_settings['paper_sizes']
+        self.resolutions = list(self.output_settings['resolutions'].keys())
+        self.color_modes = list(self.output_settings['color_modes'].keys())
+        self.formats = list(self.output_settings['formats'].keys())
         
         # Default output settings
         self.selected_paper_size = 'Original'
-        self.selected_resolution = 300
+        self.selected_resolution_label = '300 DPI (Print)'
+        self.selected_resolution = self.output_settings['resolutions'][self.selected_resolution_label]
         self.selected_color_mode = 'RGB (Digital)'
         self.selected_format = 'PNG (Transparent)'
         self.maintain_transparency = True
+
+        # Tkinter variables for binding
+        self.paper_size_var = tk.StringVar(value=self.selected_paper_size)
+        self.resolution_var = tk.StringVar(value=self.selected_resolution_label)
+        self.color_mode_var = tk.StringVar(value=self.selected_color_mode)
+        self.format_var = tk.StringVar(value=self.selected_format)
+        self.transparency_var = tk.BooleanVar(value=self.maintain_transparency)
         
         # Image customization tracking
         self.customized_images = {}  # Store customized versions of images
@@ -634,9 +648,13 @@ class BackgroundRemoverGeminiPro:
             center_frame = tk.Frame(status_bar, bg=self.colors['primary'])
             center_frame.pack(side='left', padx=20)
             
+            # Get credit info with fallback values
+            remaining = self.removebg_credits_remaining if self.removebg_credits_remaining is not None else "?"
+            total = self.removebg_total_credits if self.removebg_total_credits is not None else "?"
+            
             self.top_credits_label = tk.Label(
                 center_frame,
-                text=f"💳 Credits: {self.api_remaining_count}/{self.api_total_count}",
+                text=f"💳 Credits: {remaining}/{total}",
                 font=("Arial", 10),
                 bg=self.colors['primary'],
                 fg='white'
@@ -719,7 +737,7 @@ class BackgroundRemoverGeminiPro:
         
         # Top card - Upload & Model Selection
         top_card = self.create_card(content)
-        top_card.pack(fill='x', pady=(0, 15))
+        top_card.master.pack(fill='x', pady=(0, 15))
         
         # AI Model Selection
         model_frame = tk.Frame(top_card, bg=self.colors['card_bg'])
@@ -740,7 +758,7 @@ class BackgroundRemoverGeminiPro:
             font=("Arial", 10),
             width=35
         )
-        self.model_combo.set(self.ai_models[self.selected_model])
+        self.model_combo.set(self.ai_models[self.settings['ai_model']])
         self.model_combo.pack(side='left', fill='x', expand=True)
         
         # Drop area
@@ -772,7 +790,7 @@ class BackgroundRemoverGeminiPro:
         
         # Middle card - File List
         middle_card = self.create_card(content)
-        middle_card.pack(fill='both', expand=True, pady=(0, 15))
+        middle_card.master.pack(fill='both', expand=True, pady=(0, 15))
         
         tk.Label(
             middle_card,
@@ -786,7 +804,7 @@ class BackgroundRemoverGeminiPro:
         
         # Bottom card - Process Button & Progress
         bottom_card = self.create_card(content)
-        bottom_card.pack(fill='x')
+        bottom_card.master.pack(fill='x')
         
         # Process button
         process_frame = tk.Frame(bottom_card, bg=self.colors['card_bg'])
@@ -823,7 +841,7 @@ class BackgroundRemoverGeminiPro:
         
         # Top card - Output Settings
         settings_card = self.create_card(content)
-        settings_card.pack(fill='x', pady=(0, 20))
+        settings_card.master.pack(fill='x', pady=(0, 20))
         
         tk.Label(
             settings_card,
@@ -838,7 +856,7 @@ class BackgroundRemoverGeminiPro:
         
         # Middle card - File Selection for Customization
         file_card = self.create_card(content)
-        file_card.pack(fill='x', pady=(0, 20))
+        file_card.master.pack(fill='x', pady=(0, 20))
         
         tk.Label(
             file_card,
@@ -872,7 +890,7 @@ class BackgroundRemoverGeminiPro:
         
         # Bottom card - Customize Button
         action_card = self.create_card(content)
-        action_card.pack(fill='x')
+        action_card.master.pack(fill='x')
         
         self.standalone_customize_btn = tk.Button(
             action_card,
@@ -1159,9 +1177,13 @@ class BackgroundRemoverGeminiPro:
         col1.pack(side='left', fill='x', expand=True, padx=(0, 15))
         tk.Label(col1, text="📏 Paper Size", font=("Arial", 10, "bold"), 
                 bg=self.colors['card_bg'], fg=self.colors['text_dark']).pack(anchor='w', pady=(0, 5))
-        self.paper_size_combo = ttk.Combobox(col1, values=list(self.paper_sizes.keys()),
-                                             state='readonly', font=("Arial", 10))
-        self.paper_size_combo.set(self.selected_paper_size)
+        self.paper_size_combo = ttk.Combobox(
+            col1,
+            values=list(self.paper_sizes.keys()),
+            textvariable=self.paper_size_var,
+            state='readonly',
+            font=("Arial", 10)
+        )
         self.paper_size_combo.bind('<<ComboboxSelected>>', lambda e: self.on_output_setting_change())
         self.paper_size_combo.pack(fill='x')
         
@@ -1170,9 +1192,13 @@ class BackgroundRemoverGeminiPro:
         col2.pack(side='left', fill='x', expand=True, padx=(0, 15))
         tk.Label(col2, text="🔍 Resolution (DPI)", font=("Arial", 10, "bold"),
                 bg=self.colors['card_bg'], fg=self.colors['text_dark']).pack(anchor='w', pady=(0, 5))
-        self.resolution_combo = ttk.Combobox(col2, values=self.resolutions,
-                                            state='readonly', font=("Arial", 10))
-        self.resolution_combo.set(str(self.selected_resolution))
+        self.resolution_combo = ttk.Combobox(
+            col2,
+            values=self.resolutions,
+            textvariable=self.resolution_var,
+            state='readonly',
+            font=("Arial", 10)
+        )
         self.resolution_combo.bind('<<ComboboxSelected>>', lambda e: self.on_output_setting_change())
         self.resolution_combo.pack(fill='x')
         
@@ -1181,9 +1207,13 @@ class BackgroundRemoverGeminiPro:
         col3.pack(side='left', fill='x', expand=True)
         tk.Label(col3, text="🎨 Color Mode", font=("Arial", 10, "bold"),
                 bg=self.colors['card_bg'], fg=self.colors['text_dark']).pack(anchor='w', pady=(0, 5))
-        self.color_mode_combo = ttk.Combobox(col3, values=self.color_modes,
-                                            state='readonly', font=("Arial", 10))
-        self.color_mode_combo.set(self.selected_color_mode)
+        self.color_mode_combo = ttk.Combobox(
+            col3,
+            values=self.color_modes,
+            textvariable=self.color_mode_var,
+            state='readonly',
+            font=("Arial", 10)
+        )
         self.color_mode_combo.bind('<<ComboboxSelected>>', lambda e: self.on_output_setting_change())
         self.color_mode_combo.pack(fill='x')
         
@@ -1195,9 +1225,13 @@ class BackgroundRemoverGeminiPro:
         format_frame.pack(side='left', fill='x', expand=True)
         tk.Label(format_frame, text="📁 Output Format", font=("Arial", 10, "bold"),
                 bg=self.colors['card_bg'], fg=self.colors['text_dark']).pack(anchor='w', pady=(0, 5))
-        self.format_combo = ttk.Combobox(format_frame, values=self.formats,
-                                        state='readonly', font=("Arial", 10))
-        self.format_combo.set(self.selected_format)
+        self.format_combo = ttk.Combobox(
+            format_frame,
+            values=self.formats,
+            textvariable=self.format_var,
+            state='readonly',
+            font=("Arial", 10)
+        )
         self.format_combo.bind('<<ComboboxSelected>>', lambda e: self.on_output_setting_change())
         self.format_combo.pack(fill='x')
     
@@ -1672,13 +1706,15 @@ class BackgroundRemoverGeminiPro:
         
         # Get resolution value
         resolution_text = self.resolution_var.get()
+        self.selected_resolution_label = resolution_text
         self.selected_resolution = self.output_settings['resolutions'][resolution_text]
         
-        # Show/hide custom size frame
-        if self.selected_paper_size == 'Custom':
-            self.custom_frame.pack(fill='x', pady=(5, 0))
-        else:
-            self.custom_frame.pack_forget()
+        # Show/hide custom size frame when available
+        if hasattr(self, 'custom_frame'):
+            if self.selected_paper_size == 'Custom':
+                self.custom_frame.pack(fill='x', pady=(5, 0))
+            else:
+                self.custom_frame.pack_forget()
         
         # Update transparency option based on format
         if self.format_var.get() == 'JPG (No Transparency)':
@@ -3302,6 +3338,17 @@ The most advanced AI model for business intelligence and predictive analytics.
         files = self.root.tk.splitlist(event.data)
         self.add_files(files)
         
+    def drop_files(self, event):
+        """Compatibility wrapper for TkinterDnD drop events"""
+        try:
+            self.handle_drop(event)
+        except Exception as exc:
+            self.logger.exception("Error handling dropped files")
+            messagebox.showerror(
+                "Drag & Drop Error",
+                f"Couldn't process the dropped files.\n\nDetails: {exc}"
+            )
+
     def select_files(self):
         """Select files dialog"""
         files = filedialog.askopenfilenames(
