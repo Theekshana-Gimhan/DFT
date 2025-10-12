@@ -50,26 +50,50 @@ class BackgroundRemoverGeminiPro:
         
     def setup_window(self):
         """Configure the main window"""
-        self.root.title("🚀 Background Remover Gemini Pro v4.0 - AI-Enhanced DTF Tool")
-        self.root.geometry("1100x900")
-        self.root.minsize(900, 700)
+        self.root.title("🚀 DTF Background Remover Pro - AI-Enhanced Professional Tool")
+        self.root.geometry("1200x750")  # Wider, shorter for better horizontal space use
+        self.root.minsize(1000, 650)
         
-        # Enhanced color scheme
+        # Modern color scheme with gradients and depth
         self.colors = {
-            'primary': '#1a237e',
-            'secondary': '#3f51b5', 
-            'success': '#4caf50',
-            'warning': '#ff9800',
-            'danger': '#f44336',
-            'light': '#f5f5f5',
+            # Primary gradient (Purple-Blue)
+            'primary_dark': '#5E35B1',
+            'primary': '#7C4DFF',
+            'primary_light': '#B388FF',
+            
+            # Accent (Teal-Green)
+            'accent': '#00BFA5',
+            'accent_light': '#64FFDA',
+            
+            # Semantic colors
+            'success': '#00C853',
+            'warning': '#FFD600',
+            'error': '#FF3D00',
+            'info': '#00B0FF',
+            
+            # Neutrals
+            'bg_dark': '#1A1A2E',
+            'bg_light': '#F8F9FA',
+            'card_bg': '#FFFFFF',
+            'border': '#E0E0E0',
+            'text_dark': '#212121',
+            'text_light': '#757575',
+            
+            # Gemini AI specific
+            'ai_gradient_start': '#4285F4',
+            'ai_gradient_end': '#8E24AA',
             'gemini': '#4285f4',
             'ai_active': '#00e676',
             'ai_inactive': '#9e9e9e',
-            'info': '#2196f3',
-            'text': '#333333'
+            
+            # Legacy compatibility
+            'secondary': '#7C4DFF',
+            'danger': '#FF3D00',
+            'light': '#F8F9FA',
+            'text': '#212121'
         }
         
-        self.root.configure(bg=self.colors['light'])
+        self.root.configure(bg=self.colors['bg_light'])
         
         # Center window safely
         try:
@@ -545,85 +569,776 @@ class BackgroundRemoverGeminiPro:
             folder.mkdir(exist_ok=True)
             
     def setup_ui(self):
-        """Create the enhanced user interface with scrollbar"""
-        # Create main canvas and scrollbar
-        self.main_canvas = tk.Canvas(self.root, bg=self.colors['light'])
-        self.scrollbar = ttk.Scrollbar(self.root, orient="vertical", command=self.main_canvas.yview)
-        self.scrollable_frame = ttk.Frame(self.main_canvas)
+        """Create the modern tabbed user interface"""
+        # Create main container
+        main_container = tk.Frame(self.root, bg=self.colors['bg_light'])
+        main_container.pack(fill='both', expand=True)
         
-        # Configure scrolling
-        self.scrollable_frame.bind(
-            "<Configure>",
-            lambda e: self.main_canvas.configure(scrollregion=self.main_canvas.bbox("all"))
-        )
+        # Top status bar
+        self.create_top_status_bar(main_container)
         
-        # Create window in canvas
-        self.canvas_window = self.main_canvas.create_window((0, 0), window=self.scrollable_frame, anchor="nw")
+        # Create notebook (tabbed interface)
+        style = ttk.Style()
+        style.theme_use('clam')
         
-        # Configure canvas scrolling
-        self.main_canvas.configure(yscrollcommand=self.scrollbar.set)
+        # Configure tab style
+        style.configure('TNotebook', background=self.colors['bg_light'], borderwidth=0)
+        style.configure('TNotebook.Tab', 
+                       padding=[20, 10],
+                       background=self.colors['card_bg'],
+                       foreground=self.colors['text_dark'],
+                       font=('Arial', 11, 'bold'))
+        style.map('TNotebook.Tab',
+                 background=[('selected', self.colors['primary'])],
+                 foreground=[('selected', 'white')],
+                 expand=[('selected', [1, 1, 1, 0])])
         
-        # Pack canvas and scrollbar
-        self.main_canvas.pack(side="left", fill="both", expand=True)
-        self.scrollbar.pack(side="right", fill="y")
+        # Create notebook widget
+        self.notebook = ttk.Notebook(main_container)
+        self.notebook.pack(fill='both', expand=True, padx=10, pady=(5, 10))
         
-        # Bind canvas resize to update scroll region
-        self.main_canvas.bind('<Configure>', self.on_canvas_configure)
+        # Create tabs
+        self.create_background_removal_tab()
+        self.create_customization_tab()
+        self.create_settings_tab()
+        self.create_history_tab()
         
-        # Bind mousewheel scrolling
-        self.bind_mousewheel()
-        
-        # Main container with padding inside scrollable frame
-        main_frame = ttk.Frame(self.scrollable_frame, padding="20")
-        main_frame.pack(fill='both', expand=True)
-        
-        # Enhanced title section with Gemini status
-        self.create_title_section(main_frame)
-        
-        # Gemini AI status and controls
-        self.create_gemini_section(main_frame)
-        
-        # Enhanced settings section
-        self.create_settings_section(main_frame)
-        
-        # Output customization section
-        self.create_output_settings_section(main_frame)
-        
-        # File management section
-        self.create_file_section(main_frame)
-        
-        # Main processing section
-        self.create_processing_section(main_frame)
-        
-        # NEW: Standalone Image Customization Section
-        self.create_standalone_customization_section(main_frame)
-        
-        # Enhanced progress section
-        self.create_progress_section(main_frame)
+        # Bottom status bar
+        self.create_bottom_status_bar(main_container)
         
         # Show Gemini setup if not configured
         if not self.gemini_enabled:
             self.root.after(1000, self.prompt_gemini_setup)
     
+    def create_top_status_bar(self, parent):
+        """Create modern top status bar"""
+        status_bar = tk.Frame(parent, bg=self.colors['primary'], height=45)
+        status_bar.pack(fill='x', side='top')
+        status_bar.pack_propagate(False)
+        
+        # Left side - AI status
+        left_frame = tk.Frame(status_bar, bg=self.colors['primary'])
+        left_frame.pack(side='left', padx=20)
+        
+        self.top_ai_status = tk.Label(
+            left_frame,
+            text=self.gemini_status if self.gemini_enabled else "🤖 AI: Inactive",
+            font=("Arial", 10, "bold"),
+            bg=self.colors['primary'],
+            fg='white'
+        )
+        self.top_ai_status.pack(side='left', pady=10)
+        
+        # Center - API credits
+        if self.api_processing_enabled:
+            center_frame = tk.Frame(status_bar, bg=self.colors['primary'])
+            center_frame.pack(side='left', padx=20)
+            
+            self.top_credits_label = tk.Label(
+                center_frame,
+                text=f"💳 Credits: {self.api_remaining_count}/{self.api_total_count}",
+                font=("Arial", 10),
+                bg=self.colors['primary'],
+                fg='white'
+            )
+            self.top_credits_label.pack(side='left', pady=10)
+        
+        # Right side - Quick actions
+        right_frame = tk.Frame(status_bar, bg=self.colors['primary'])
+        right_frame.pack(side='right', padx=20)
+        
+        tk.Button(
+            right_frame,
+            text="⚙️",
+            command=lambda: self.notebook.select(2),  # Jump to settings tab
+            bg=self.colors['primary'],
+            fg='white',
+            font=("Arial", 12),
+            bd=0,
+            cursor='hand2',
+            padx=10
+        ).pack(side='right', pady=5)
+        
+        tk.Button(
+            right_frame,
+            text="📁",
+            command=self.open_output_folder,
+            bg=self.colors['primary'],
+            fg='white',
+            font=("Arial", 12),
+            bd=0,
+            cursor='hand2',
+            padx=10
+        ).pack(side='right', pady=5)
+    
+    def create_bottom_status_bar(self, parent):
+        """Create modern bottom status bar"""
+        status_bar = tk.Frame(parent, bg=self.colors['card_bg'], height=35, relief='solid', bd=1)
+        status_bar.pack(fill='x', side='bottom')
+        status_bar.pack_propagate(False)
+        
+        # Status text
+        self.bottom_status_label = tk.Label(
+            status_bar,
+            text="Ready • No files selected",
+            font=("Arial", 9),
+            bg=self.colors['card_bg'],
+            fg=self.colors['text_light'],
+            anchor='w'
+        )
+        self.bottom_status_label.pack(side='left', padx=15, fill='x', expand=True)
+        
+        # File count
+        self.bottom_file_count = tk.Label(
+            status_bar,
+            text="0 files",
+            font=("Arial", 9, "bold"),
+            bg=self.colors['card_bg'],
+            fg=self.colors['text_dark']
+        )
+        self.bottom_file_count.pack(side='right', padx=15)
+        
+        # Output folder indicator
+        self.bottom_output_label = tk.Label(
+            status_bar,
+            text=f"📁 Output: {self.output_folder.name}/",
+            font=("Arial", 9),
+            bg=self.colors['card_bg'],
+            fg=self.colors['text_light']
+        )
+        self.bottom_output_label.pack(side='right', padx=15)
+    
+    def create_background_removal_tab(self):
+        """Create modern background removal tab"""
+        tab = tk.Frame(self.notebook, bg=self.colors['bg_light'])
+        self.notebook.add(tab, text="🚀 Background Removal")
+        
+        # Main content area with padding
+        content = tk.Frame(tab, bg=self.colors['bg_light'])
+        content.pack(fill='both', expand=True, padx=20, pady=20)
+        
+        # Top card - Upload & Model Selection
+        top_card = self.create_card(content)
+        top_card.pack(fill='x', pady=(0, 15))
+        
+        # AI Model Selection
+        model_frame = tk.Frame(top_card, bg=self.colors['card_bg'])
+        model_frame.pack(fill='x', pady=(0, 15))
+        
+        tk.Label(
+            model_frame,
+            text="🤖 AI Model:",
+            font=("Arial", 11, "bold"),
+            bg=self.colors['card_bg'],
+            fg=self.colors['text_dark']
+        ).pack(side='left', padx=(0, 10))
+        
+        self.model_combo = ttk.Combobox(
+            model_frame,
+            values=list(self.ai_models.values()),
+            state='readonly',
+            font=("Arial", 10),
+            width=35
+        )
+        self.model_combo.set(self.ai_models[self.selected_model])
+        self.model_combo.pack(side='left', fill='x', expand=True)
+        
+        # Drop area
+        self.create_modern_drop_area(top_card)
+        
+        # File management buttons
+        btn_frame = tk.Frame(top_card, bg=self.colors['card_bg'])
+        btn_frame.pack(fill='x', pady=(15, 0))
+        
+        self.create_modern_button(
+            btn_frame, "📂 Add Files", self.select_files, 
+            self.colors['info'], 'left'
+        ).pack(side='left', padx=(0, 10))
+        
+        self.create_modern_button(
+            btn_frame, "📁 Add Folder", self.select_folder,
+            self.colors['info'], 'left'
+        ).pack(side='left', padx=(0, 10))
+        
+        self.create_modern_button(
+            btn_frame, "🗑️ Clear All", self.clear_files,
+            self.colors['error'], 'left'
+        ).pack(side='left')
+        
+        self.create_modern_button(
+            btn_frame, "📁 Open Output", self.open_output_folder,
+            self.colors['success'], 'right'
+        ).pack(side='right')
+        
+        # Middle card - File List
+        middle_card = self.create_card(content)
+        middle_card.pack(fill='both', expand=True, pady=(0, 15))
+        
+        tk.Label(
+            middle_card,
+            text="📋 Selected Files",
+            font=("Arial", 12, "bold"),
+            bg=self.colors['card_bg'],
+            fg=self.colors['text_dark']
+        ).pack(anchor='w', pady=(0, 10))
+        
+        self.create_modern_file_list(middle_card)
+        
+        # Bottom card - Process Button & Progress
+        bottom_card = self.create_card(content)
+        bottom_card.pack(fill='x')
+        
+        # Process button
+        process_frame = tk.Frame(bottom_card, bg=self.colors['card_bg'])
+        process_frame.pack(fill='x', pady=(0, 15))
+        
+        button_text = "🤖 PROCESS WITH AI" if self.gemini_enabled else "🚀 REMOVE BACKGROUNDS"
+        self.process_btn = tk.Button(
+            process_frame,
+            text=button_text,
+            command=self.start_processing,
+            bg=self.colors['primary'],
+            fg='white',
+            font=("Arial", 14, "bold"),
+            height=2,
+            relief='flat',
+            bd=0,
+            cursor='hand2',
+            activebackground=self.colors['primary_dark'],
+            activeforeground='white'
+        )
+        self.process_btn.pack(fill='x')
+        
+        # Progress
+        self.create_modern_progress(bottom_card)
+    
+    def create_customization_tab(self):
+        """Create modern customization tab"""
+        tab = tk.Frame(self.notebook, bg=self.colors['bg_light'])
+        self.notebook.add(tab, text="🎨 Customize Output")
+        
+        # Main content
+        content = tk.Frame(tab, bg=self.colors['bg_light'])
+        content.pack(fill='both', expand=True, padx=20, pady=20)
+        
+        # Top card - Output Settings
+        settings_card = self.create_card(content)
+        settings_card.pack(fill='x', pady=(0, 20))
+        
+        tk.Label(
+            settings_card,
+            text="🎨 Output Settings",
+            font=("Arial", 14, "bold"),
+            bg=self.colors['card_bg'],
+            fg=self.colors['text_dark']
+        ).pack(anchor='w', pady=(0, 20))
+        
+        # Settings grid
+        self.create_modern_output_settings(settings_card)
+        
+        # Middle card - File Selection for Customization
+        file_card = self.create_card(content)
+        file_card.pack(fill='x', pady=(0, 20))
+        
+        tk.Label(
+            file_card,
+            text="📂 Select Images to Customize",
+            font=("Arial", 12, "bold"),
+            bg=self.colors['card_bg'],
+            fg=self.colors['text_dark']
+        ).pack(anchor='w', pady=(0, 15))
+        
+        file_frame = tk.Frame(file_card, bg=self.colors['card_bg'])
+        file_frame.pack(fill='x')
+        
+        self.customize_files_label = tk.Label(
+            file_frame,
+            text="No files selected",
+            font=("Arial", 10),
+            bg=self.colors['card_bg'],
+            fg=self.colors['text_light']
+        )
+        self.customize_files_label.pack(side='left', padx=(0, 15))
+        
+        self.create_modern_button(
+            file_frame, "📂 Browse", self.select_customize_images,
+            self.colors['info'], 'left'
+        ).pack(side='left', padx=(0, 10))
+        
+        self.create_modern_button(
+            file_frame, "🗑️ Clear", self.clear_customize_images,
+            self.colors['error'], 'left'
+        ).pack(side='left')
+        
+        # Bottom card - Customize Button
+        action_card = self.create_card(content)
+        action_card.pack(fill='x')
+        
+        self.standalone_customize_btn = tk.Button(
+            action_card,
+            text="🎨 CUSTOMIZE IMAGES",
+            command=self.run_standalone_customization,
+            bg=self.colors['accent'],
+            fg='white',
+            font=("Arial", 14, "bold"),
+            height=2,
+            relief='flat',
+            bd=0,
+            cursor='hand2',
+            state='disabled',
+            activebackground=self.colors['accent_light'],
+            activeforeground='white'
+        )
+        self.standalone_customize_btn.pack(fill='x', pady=(0, 15))
+        
+        # Open customized folder button
+        self.create_modern_button(
+            action_card, "📁 Open Customized Folder", self.open_customized_folder,
+            self.colors['success'], 'left'
+        ).pack(fill='x')
+    
+    def create_settings_tab(self):
+        """Create modern settings tab"""
+        tab = tk.Frame(self.notebook, bg=self.colors['bg_light'])
+        self.notebook.add(tab, text="⚙️ Settings & AI")
+        
+        # Main content with scrollbar
+        canvas = tk.Canvas(tab, bg=self.colors['bg_light'], highlightthickness=0)
+        scrollbar = ttk.Scrollbar(tab, orient="vertical", command=canvas.yview)
+        scrollable_frame = tk.Frame(canvas, bg=self.colors['bg_light'])
+        
+        scrollable_frame.bind(
+            "<Configure>",
+            lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
+        )
+        
+        canvas.create_window((0, 0), window=scrollable_frame, anchor="nw", width=canvas.winfo_reqwidth())
+        canvas.configure(yscrollcommand=scrollbar.set)
+        
+        canvas.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
+        
+        # Bind canvas width
+        def configure_canvas(event):
+            canvas.itemconfig(1, width=event.width)
+        canvas.bind('<Configure>', configure_canvas)
+        
+        content = tk.Frame(scrollable_frame, bg=self.colors['bg_light'])
+        content.pack(fill='both', expand=True, padx=20, pady=20)
+        
+        # Gemini AI Settings
+        self.create_gemini_settings_card(content)
+        
+        # Remove.bg API Settings  
+        self.create_removebg_settings_card(content)
+        
+        # Advanced Options
+        self.create_advanced_settings_card(content)
+    
+    def create_history_tab(self):
+        """Create history and insights tab"""
+        tab = tk.Frame(self.notebook, bg=self.colors['bg_light'])
+        self.notebook.add(tab, text="📊 History & Insights")
+        
+        content = tk.Frame(tab, bg=self.colors['bg_light'])
+        content.pack(fill='both', expand=True, padx=20, pady=20)
+        
+        # Stats card
+        stats_card = self.create_card(content)
+        stats_card.pack(fill='x', pady=(0, 20))
+        
+        tk.Label(
+            stats_card,
+            text="📈 Processing Statistics",
+            font=("Arial", 14, "bold"),
+            bg=self.colors['card_bg'],
+            fg=self.colors['text_dark']
+        ).pack(anchor='w', pady=(0, 15))
+        
+        self.stats_content = tk.Label(
+            stats_card,
+            text="No processing history yet.\nStart processing images to see statistics!",
+            font=("Arial", 11),
+            bg=self.colors['card_bg'],
+            fg=self.colors['text_light'],
+            justify='left'
+        )
+        self.stats_content.pack(anchor='w')
+        
+        # History card
+        history_card = self.create_card(content)
+        history_card.pack(fill='both', expand=True, pady=(0, 20))
+        
+        tk.Label(
+            history_card,
+            text="📋 Recent Processing Jobs",
+            font=("Arial", 14, "bold"),
+            bg=self.colors['card_bg'],
+            fg=self.colors['text_dark']
+        ).pack(anchor='w', pady=(0, 15))
+        
+        # History list
+        self.history_text = tk.Text(
+            history_card,
+            font=("Arial", 10),
+            bg=self.colors['bg_light'],
+            fg=self.colors['text_dark'],
+            height=15,
+            relief='flat',
+            bd=0
+        )
+        self.history_text.pack(fill='both', expand=True)
+        self.history_text.insert('1.0', "No processing history yet.")
+        self.history_text.config(state='disabled')
+        
+        # Actions
+        action_frame = tk.Frame(content, bg=self.colors['bg_light'])
+        action_frame.pack(fill='x')
+        
+        self.create_modern_button(
+            action_frame, "📊 Generate Report", self.generate_report,
+            self.colors['info'], 'left'
+        ).pack(side='left', padx=(0, 10))
+        
+        if self.gemini_enabled:
+            self.create_modern_button(
+                action_frame, "🧠 AI Insights", self.show_business_insights,
+                self.colors['primary'], 'left'
+            ).pack(side='left')
+    
+    def create_card(self, parent):
+        """Create a modern card container"""
+        card = tk.Frame(
+            parent,
+            bg=self.colors['card_bg'],
+            relief='flat',
+            bd=0
+        )
+        # Add padding inside card
+        inner = tk.Frame(card, bg=self.colors['card_bg'])
+        inner.pack(fill='both', expand=True, padx=20, pady=20)
+        return inner
+    
+    def create_modern_button(self, parent, text, command, color, side='left'):
+        """Create a modern flat button"""
+        btn = tk.Button(
+            parent,
+            text=text,
+            command=command,
+            bg=color,
+            fg='white',
+            font=("Arial", 10, "bold"),
+            relief='flat',
+            bd=0,
+            cursor='hand2',
+            padx=20,
+            pady=8
+        )
+        return btn
+    
+    def create_modern_drop_area(self, parent):
+        """Create modern drag & drop area"""
+        self.drop_frame = tk.Frame(
+            parent,
+            bg=self.colors['bg_light'],
+            relief='solid',
+            bd=2,
+            height=150
+        )
+        self.drop_frame.pack(fill='x', pady=15)
+        self.drop_frame.pack_propagate(False)
+        
+        # Content
+        content = tk.Frame(self.drop_frame, bg=self.colors['bg_light'])
+        content.place(relx=0.5, rely=0.5, anchor='center')
+        
+        tk.Label(
+            content,
+            text="📸",
+            font=("Arial", 36),
+            bg=self.colors['bg_light'],
+            fg=self.colors['primary']
+        ).pack()
+        
+        tk.Label(
+            content,
+            text="Drag & Drop Images Here",
+            font=("Arial", 13, "bold"),
+            bg=self.colors['bg_light'],
+            fg=self.colors['text_dark']
+        ).pack()
+        
+        tk.Label(
+            content,
+            text="or use the buttons below to browse",
+            font=("Arial", 10),
+            bg=self.colors['bg_light'],
+            fg=self.colors['text_light']
+        ).pack(pady=(5, 0))
+        
+        # Setup drag and drop
+        self.drop_frame.drop_target_register(DND_FILES)
+        self.drop_frame.dnd_bind('<<Drop>>', self.drop_files)
+    
+    def create_modern_file_list(self, parent):
+        """Create modern file list with tree view"""
+        # Container with border
+        list_container = tk.Frame(parent, bg=self.colors['border'], relief='solid', bd=1)
+        list_container.pack(fill='both', expand=True)
+        
+        # Treeview
+        self.files_tree = ttk.Treeview(
+            list_container,
+            columns=('file', 'status', 'size'),
+            show='headings',
+            height=8
+        )
+        
+        self.files_tree.heading('file', text='Filename')
+        self.files_tree.heading('status', text='Status')
+        self.files_tree.heading('size', text='Size')
+        
+        self.files_tree.column('file', width=400)
+        self.files_tree.column('status', width=150)
+        self.files_tree.column('size', width=100)
+        
+        # Scrollbar
+        scrollbar = ttk.Scrollbar(list_container, orient='vertical', command=self.files_tree.yview)
+        self.files_tree.configure(yscrollcommand=scrollbar.set)
+        
+        self.files_tree.pack(side='left', fill='both', expand=True)
+        scrollbar.pack(side='right', fill='y')
+        
+        # Context menu
+        self.create_context_menu()
+    
+    def create_modern_progress(self, parent):
+        """Create modern progress indicator"""
+        # Progress bar
+        self.progress_var = tk.DoubleVar()
+        
+        style = ttk.Style()
+        style.configure("Modern.Horizontal.TProgressbar",
+                       thickness=25,
+                       troughcolor=self.colors['bg_light'],
+                       background=self.colors['primary'],
+                       borderwidth=0)
+        
+        self.progress_bar = ttk.Progressbar(
+            parent,
+            variable=self.progress_var,
+            maximum=100,
+            mode='determinate',
+            style="Modern.Horizontal.TProgressbar"
+        )
+        self.progress_bar.pack(fill='x', pady=(0, 10))
+        
+        # Status text
+        self.progress_status = tk.Label(
+            parent,
+            text="⏸️ Ready to process",
+            font=("Arial", 10),
+            bg=self.colors['card_bg'],
+            fg=self.colors['text_light'],
+            anchor='w'
+        )
+        self.progress_status.pack(fill='x')
+    
+    def create_modern_output_settings(self, parent):
+        """Create modern grid layout for output settings"""
+        # Grid container
+        grid = tk.Frame(parent, bg=self.colors['card_bg'])
+        grid.pack(fill='x')
+        
+        # Row 1: Paper Size, Resolution, Color Mode
+        row1 = tk.Frame(grid, bg=self.colors['card_bg'])
+        row1.pack(fill='x', pady=(0, 15))
+        
+        # Paper Size
+        col1 = tk.Frame(row1, bg=self.colors['card_bg'])
+        col1.pack(side='left', fill='x', expand=True, padx=(0, 15))
+        tk.Label(col1, text="📏 Paper Size", font=("Arial", 10, "bold"), 
+                bg=self.colors['card_bg'], fg=self.colors['text_dark']).pack(anchor='w', pady=(0, 5))
+        self.paper_size_combo = ttk.Combobox(col1, values=list(self.paper_sizes.keys()),
+                                             state='readonly', font=("Arial", 10))
+        self.paper_size_combo.set(self.selected_paper_size)
+        self.paper_size_combo.bind('<<ComboboxSelected>>', lambda e: self.on_output_setting_change())
+        self.paper_size_combo.pack(fill='x')
+        
+        # Resolution
+        col2 = tk.Frame(row1, bg=self.colors['card_bg'])
+        col2.pack(side='left', fill='x', expand=True, padx=(0, 15))
+        tk.Label(col2, text="🔍 Resolution (DPI)", font=("Arial", 10, "bold"),
+                bg=self.colors['card_bg'], fg=self.colors['text_dark']).pack(anchor='w', pady=(0, 5))
+        self.resolution_combo = ttk.Combobox(col2, values=self.resolutions,
+                                            state='readonly', font=("Arial", 10))
+        self.resolution_combo.set(str(self.selected_resolution))
+        self.resolution_combo.bind('<<ComboboxSelected>>', lambda e: self.on_output_setting_change())
+        self.resolution_combo.pack(fill='x')
+        
+        # Color Mode
+        col3 = tk.Frame(row1, bg=self.colors['card_bg'])
+        col3.pack(side='left', fill='x', expand=True)
+        tk.Label(col3, text="🎨 Color Mode", font=("Arial", 10, "bold"),
+                bg=self.colors['card_bg'], fg=self.colors['text_dark']).pack(anchor='w', pady=(0, 5))
+        self.color_mode_combo = ttk.Combobox(col3, values=self.color_modes,
+                                            state='readonly', font=("Arial", 10))
+        self.color_mode_combo.set(self.selected_color_mode)
+        self.color_mode_combo.bind('<<ComboboxSelected>>', lambda e: self.on_output_setting_change())
+        self.color_mode_combo.pack(fill='x')
+        
+        # Row 2: Format
+        row2 = tk.Frame(grid, bg=self.colors['card_bg'])
+        row2.pack(fill='x')
+        
+        format_frame = tk.Frame(row2, bg=self.colors['card_bg'])
+        format_frame.pack(side='left', fill='x', expand=True)
+        tk.Label(format_frame, text="📁 Output Format", font=("Arial", 10, "bold"),
+                bg=self.colors['card_bg'], fg=self.colors['text_dark']).pack(anchor='w', pady=(0, 5))
+        self.format_combo = ttk.Combobox(format_frame, values=self.formats,
+                                        state='readonly', font=("Arial", 10))
+        self.format_combo.set(self.selected_format)
+        self.format_combo.bind('<<ComboboxSelected>>', lambda e: self.on_output_setting_change())
+        self.format_combo.pack(fill='x')
+    
+    def create_gemini_settings_card(self, parent):
+        """Create Gemini AI settings card"""
+        card = self.create_card(parent)
+        card.master.pack(fill='x', pady=(0, 20))
+        
+        tk.Label(
+            card,
+            text="🤖 Google Gemini AI Configuration",
+            font=("Arial", 12, "bold"),
+            bg=self.colors['card_bg'],
+            fg=self.colors['text_dark']
+        ).pack(anchor='w', pady=(0, 15))
+        
+        # Status
+        status_frame = tk.Frame(card, bg=self.colors['card_bg'])
+        status_frame.pack(fill='x', pady=(0, 15))
+        
+        self.gemini_status_label = tk.Label(
+            status_frame,
+            text=self.gemini_status,
+            font=("Arial", 11, "bold"),
+            bg=self.colors['card_bg'],
+            fg=self.colors['success'] if self.gemini_enabled else self.colors['text_light']
+        )
+        self.gemini_status_label.pack(side='left')
+        
+        # Setup button if not enabled
+        if not self.gemini_enabled:
+            self.create_modern_button(
+                status_frame, "🔧 Setup Gemini AI", self.setup_gemini_interactive,
+                self.colors['primary'], 'right'
+            ).pack(side='right')
+    
+    def create_removebg_settings_card(self, parent):
+        """Create Remove.bg settings card"""
+        card = self.create_card(parent)
+        card.master.pack(fill='x', pady=(0, 20))
+        
+        tk.Label(
+            card,
+            text="🌟 Remove.bg API Configuration",
+            font=("Arial", 12, "bold"),
+            bg=self.colors['card_bg'],
+            fg=self.colors['text_dark']
+        ).pack(anchor='w', pady=(0, 15))
+        
+        # Status
+        self.api_status_label_settings = tk.Label(
+            card,
+            text=self.api_status_text,
+            font=("Arial", 11),
+            bg=self.colors['card_bg'],
+            fg=self.colors['info']
+        )
+        self.api_status_label_settings.pack(anchor='w', pady=(0, 10))
+        
+        # Refresh button
+        if self.api_processing_enabled:
+            self.create_modern_button(
+                card, "🔄 Refresh Credits", self.refresh_api_credits,
+                self.colors['info'], 'left'
+            ).pack(anchor='w')
+    
+    def create_advanced_settings_card(self, parent):
+        """Create advanced settings card"""
+        card = self.create_card(parent)
+        card.master.pack(fill='x')
+        
+        tk.Label(
+            card,
+            text="🔧 Advanced Options",
+            font=("Arial", 12, "bold"),
+            bg=self.colors['card_bg'],
+            fg=self.colors['text_dark']
+        ).pack(anchor='w', pady=(0, 15))
+        
+        tk.Label(
+            card,
+            text="Additional settings and configurations coming soon...",
+            font=("Arial", 10),
+            bg=self.colors['card_bg'],
+            fg=self.colors['text_light']
+        ).pack(anchor='w')
+    
     def on_canvas_configure(self, event):
         """Handle canvas resize to adjust scrollable frame width"""
-        canvas_width = event.width
-        self.main_canvas.itemconfig(self.canvas_window, width=canvas_width)
+        pass  # Not needed in tabbed interface
     
     def bind_mousewheel(self):
         """Bind mousewheel scrolling to canvas"""
-        def _on_mousewheel(event):
-            self.main_canvas.yview_scroll(int(-1*(event.delta/120)), "units")
-        
-        def _bind_to_mousewheel(event):
-            self.main_canvas.bind_all("<MouseWheel>", _on_mousewheel)
-        
-        def _unbind_from_mousewheel(event):
-            self.main_canvas.unbind_all("<MouseWheel>")
-        
-        # Bind mousewheel when mouse enters the canvas
-        self.main_canvas.bind('<Enter>', _bind_to_mousewheel)
-        self.main_canvas.bind('<Leave>', _unbind_from_mousewheel)
+        pass  # Handled by individual tab canvases
+    
+    def create_title_section(self, parent):
+        """Legacy method - replaced by top status bar"""
+        pass
+    
+    def create_gemini_section(self, parent):
+        """Legacy method - moved to settings tab"""
+        pass
+    
+    def create_settings_section(self, parent):
+        """Legacy method - moved to settings tab"""
+        pass
+    
+    def create_output_settings_section(self, parent):
+        """Legacy method - moved to customization tab"""
+        pass
+    
+    def create_file_section(self, parent):
+        """Legacy method - incorporated into background removal tab"""
+        pass
+    
+    def create_enhanced_drop_area(self, parent):
+        """Legacy method - replaced by create_modern_drop_area"""
+        pass
+    
+    def setup_enhanced_drop_area(self):
+        """Legacy method - replaced by create_modern_drop_area"""
+        pass
+    
+    def create_enhanced_file_list(self, parent):
+        """Legacy method - replaced by create_modern_file_list"""
+        pass
+    
+    def create_processing_section(self, parent):
+        """Legacy method - incorporated into background removal tab"""
+        pass
+    
+    def create_standalone_customization_section(self, parent):
+        """Legacy method - moved to customization tab"""
+        pass
+    
+    def create_progress_section(self, parent):
+        """Legacy method - incorporated into each tab as needed"""
+        pass
+    
+    def create_context_menu(self):
+        """Create context menu for file list"""
             
     def create_title_section(self, parent):
         """Create enhanced title section"""
